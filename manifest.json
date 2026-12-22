@@ -1,0 +1,20 @@
+[
+    {
+        "guid":  "6f0d0c52-3a8e-4a57-9d1b-7b2f4f7c1e90",
+        "name":  "Queue",
+        "description":  "Shows library scans, waiting refreshes and subtitle work.",
+        "overview":  "Work in progress that has no dashboard of its own.",
+        "owner":  "local",
+        "category":  "General",
+        "versions":  [
+                         {
+                             "version":  "0.5.1.0",
+                             "changelog":  "Version 0.5.1",
+                             "targetAbi":  "12.3.0.0",
+                             "sourceUrl":  "https://raw.githubusercontent.com/Mifgan/jellyfin-queue/main/Jellyfin-Queue-v0.5.1.zip",
+                             "checksum":  "92fb271d53d00dd008e9a9ffb9191f69",
+                             "timestamp":  "2026-12-22T20:40:44Z"
+                         }
+                     ]
+    }
+]

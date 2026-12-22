@@ -1,0 +1,101 @@
+using Jellyfin.Plugin.Queue;
+
+var failures = 0;
+void Check(bool ok, string what)
+{
+    Console.WriteLine($"{(ok ? "PASS" : "FAIL")} {what}");
+    failures += ok ? 0 : 1;
+}
+
+var start = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+Guid a = Guid.NewGuid(), b = Guid.NewGuid();
+var two = new LibraryFolders(Guid.NewGuid(), "Films", new[] { a, b });
+var tracker = new ScanTracker();
+
+tracker.Started(two, a, start);
+tracker.Progressed(two, a, 50, start);
+Check(tracker.Active(start).Single().Percent == 25, "half of the first of two folders is 25%");
+tracker.Completed(two, a, start);
+Check(tracker.Active(start.AddSeconds(5)).Single() is { Percent: 50, FoldersDone: 1 }, "scan stays listed between folders");
+tracker.Started(two, b, start);
+tracker.Completed(two, b, start);
+Check(tracker.Active(start).Count == 0 && tracker.Finished().Count == 1, "finishing both folders ends the scan once");
+
+tracker.Started(two, a, start);
+tracker.Completed(two, a, start);
+Check(tracker.Active(start.AddMinutes(3)).Count == 0, "a scan of only one folder is closed after a quiet spell");
+
+tracker.Started(two, a, start);
+Check(tracker.Active(start.AddHours(1)).Count == 1, "a slow running folder is never dropped");
+
+tracker.Clear(_ => false);
+tracker.Completed(two, a, start);
+Check(tracker.Active(start).Count == 0, "completion without a start is ignored");
+
+var folder = Directory.CreateTempSubdirectory().FullName;
+foreach (var file in new[] { "Film.mkv", "Film.eng.srt", "Film.dut.forced.0.ass", "Film 2.eng.srt", "Film.nfo" })
+{
+    File.WriteAllText(Path.Combine(folder, file), string.Empty);
+}
+
+var subtitles = SubtitleFiles.Find("Film", folder, Path.Combine(folder, "missing"));
+Check(subtitles.Count == 2, "only this video's subtitle files are found");
+Check(subtitles.Select(f => SubtitleFiles.Language("Film", f)).Order().SequenceEqual(new[] { "dut", "eng" }), "language is read from the file name");
+Directory.Delete(folder, true);
+
+var timed = new ScanTracker();
+timed.Started(two, a, start);
+for (var step = 1; step <= 30; step++)
+{
+    timed.Progressed(two, a, 2 * step, start.AddSeconds(10 * step));
+}
+
+Check(timed.Active(start.AddSeconds(300)).Single() is { ElapsedSeconds: 300, SecondsLeft: 700 }, "time left follows the recent pace");
+timed.Progressed(two, a, 90, start.AddSeconds(310));
+Check(timed.Active(start.AddSeconds(310)).Single().SecondsLeft is null, "no estimate straight after a jump");
+timed.Progressed(two, a, 92, start.AddSeconds(330));
+Check(timed.Active(start.AddSeconds(330)).Single().SecondsLeft == 1080, "a jump does not count towards the pace");
+Check(timed.Active(start.AddSeconds(1000)).Single().SecondsLeft is null, "no estimate after a long stall");
+timed.Completed(two, a, start.AddSeconds(600));
+timed.Started(two, b, start.AddSeconds(600));
+timed.Completed(two, b, start.AddSeconds(630));
+Check(timed.Finished().Single().Seconds == 630, "a finished scan records how long it took");
+
+var estimator = new QueueEstimator();
+var waiting = Enumerable.Range(0, 30).Select(_ => Guid.NewGuid()).ToList();
+Check(estimator.SecondsLeft(waiting, start) is null, "no estimate from a single look");
+Check(estimator.SecondsLeft(waiting.Skip(10).ToList(), start.AddSeconds(20)) == 40, "10 gone in 20 s leaves 40 s for 20");
+Check(estimator.SecondsLeft(waiting.Skip(10).ToList(), start.AddMinutes(5)) is null, "an old pace is forgotten");
+var held = new QueueEstimator();
+held.SecondsLeft(waiting, start);
+held.SecondsLeft(waiting, start.AddSeconds(50));
+held.SecondsLeft(waiting, start.AddSeconds(100));
+Check(held.SecondsLeft(waiting.Skip(10).ToList(), start.AddSeconds(120)) == 40, "waiting behind a scan is not counted");
+var refreshes = new FolderRefreshes();
+Guid root = Guid.NewGuid(), top = Guid.NewGuid(), artist = Guid.NewGuid(), album = Guid.NewGuid(), disc = Guid.NewGuid();
+var tops = new HashSet<Guid> { top };
+var one = refreshes.Started(album, new[] { artist, top, root }, tops, () => "Album");
+Check(one is { Name: "Album" }, "a folder refreshed by itself is listed");
+Check(refreshes.Started(disc, new[] { album, artist, top, root }, tops, () => "Disc") is null, "folders inside it are not listed again");
+refreshes.Completed(disc);
+var singles = new ScanTracker();
+singles.Started(one!, album, start);
+singles.Clear(refreshes.IsSingle);
+Check(singles.Active(start).Count == 1, "it stays listed during the scheduled scan");
+Check(refreshes.Completed(album) == one, "its completion is recognised");
+singles.Completed(one!, album, start.AddSeconds(8));
+Check(singles.Finished().Single() is { Library: "Album", Seconds: 8 }, "it is then listed as finished");
+refreshes.Started(top, new[] { root }, tops, () => "Top");
+Check(refreshes.Started(artist, new[] { top, root }, tops, () => "Artist") is null, "folders inside a library scan are not listed");
+Check(new FolderRefreshes().Started(Guid.NewGuid(), new[] { root }, tops, () => "Other") is null, "folders outside the libraries are not listed");
+var items = new ItemRefreshes();
+Guid film = Guid.NewGuid(), marker = Guid.NewGuid();
+items.Requested(film, marker, "Film", start);
+Check(items.Check(_ => true, _ => null, start.AddSeconds(30)).Count == 0 && items.Running(start.AddSeconds(30)).Count == 0, "a queued item is not yet running");
+items.Check(id => id == marker, _ => start.AddDays(-1), start.AddSeconds(40));
+Check(items.Running(start.AddSeconds(45)).Single() is { ElapsedSeconds: 5 }, "it runs while only its marker is queued");
+Check(items.Check(_ => false, _ => null, start.AddSeconds(48)).Single() is { Seconds: 8 }, "it ends when the marker has gone");
+Check(!items.Any, "a finished item is forgotten");
+items.Requested(film, marker, "Film", start);
+Check(items.Check(id => id == marker, _ => start.AddSeconds(3), start.AddSeconds(9)).Single() is { Seconds: 3 }, "a newer refresh time ends it sooner");
+return failures;
