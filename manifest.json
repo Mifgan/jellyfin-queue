@@ -8,12 +8,12 @@
         "category":  "General",
         "versions":  [
                          {
-                             "version":  "0.5.4.0",
-                             "changelog":  "## 0.5.4\n- Tooltips on every section.\n- A user\u0027s own view or playlist shows just the user\u0027s name in brackets.\n- Fuller description, and this changelog on the plugin page.\n\n## 0.5.3\n- Page notes became tooltips.\n\n## 0.5.2\n- The queue shows whose view or playlist is waiting.\n\n## 0.5.1\n- Automatic updates from a plugin repository.\n\n## 0.5.0\n- Refreshes of single films, episodes and tracks are listed.\n\n## 0.4.1\n- A folder refreshed by itself, such as an album or season, is listed.\n\n## 0.4.0\n- Time so far and estimated time left for scans and the queue.\n\n## 0.3.0\n- Subtitle downloads you start yourself are listed.\n\n## 0.2.0\n- Videos that only lack a subtitle are no longer listed as queued.\n\n## 0.1.0\n- First version: manual library scans, the refresh queue and subtitle results.",
+                             "version":  "0.5.5.0",
+                             "changelog":  "## 0.5.5\n- Less load: the page stops asking for news while its tab is hidden, and only redraws what changed.\n- The search for missing subtitles reads less and runs only when videos or subtitle settings change, and otherwise once an hour.\n\n## 0.5.4\n- Tooltips on every section.\n- A user\u0027s own view or playlist shows just the user\u0027s name in brackets.\n- Fuller description, and this changelog on the plugin page.\n\n## 0.5.3\n- Page notes became tooltips.\n\n## 0.5.2\n- The queue shows whose view or playlist is waiting.\n\n## 0.5.1\n- Automatic updates from a plugin repository.\n\n## 0.5.0\n- Refreshes of single films, episodes and tracks are listed.\n\n## 0.4.1\n- A folder refreshed by itself, such as an album or season, is listed.\n\n## 0.4.0\n- Time so far and estimated time left for scans and the queue.\n\n## 0.3.0\n- Subtitle downloads you start yourself are listed.\n\n## 0.2.0\n- Videos that only lack a subtitle are no longer listed as queued.\n\n## 0.1.0\n- First version: manual library scans, the refresh queue and subtitle results.",
                              "targetAbi":  "12.3.0.0",
-                             "sourceUrl":  "https://raw.githubusercontent.com/Mifgan/jellyfin-queue/main/Jellyfin-Queue-v0.5.4.zip",
-                             "checksum":  "0653fc3ee5b5675a075df55fbeb8a67d",
-                             "timestamp":  "2026-12-22T21:21:04Z"
+                             "sourceUrl":  "https://raw.githubusercontent.com/Mifgan/jellyfin-queue/main/Jellyfin-Queue-v0.5.5.zip",
+                             "checksum":  "205f2391563b03b8ae14d2ca16eb36ee",
+                             "timestamp":  "2026-12-22T22:33:44Z"
                          }
                      ]
     }

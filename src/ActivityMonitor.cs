@@ -9,6 +9,7 @@ using MediaBrowser.Controller.Playlists;
 using MediaBrowser.Controller.Providers;
 using MediaBrowser.Controller.Subtitles;
 using MediaBrowser.Model.Entities;
+using MediaBrowser.Model.Configuration;
 using MediaBrowser.Model.IO;
 using MediaBrowser.Model.Tasks;
 using Microsoft.Extensions.Hosting;
@@ -60,6 +61,8 @@ public sealed class ActivityMonitor : IHostedService, IDisposable
     private Dictionary<Guid, LibraryFolders> _folders = new();
     private DateTime _foldersAt;
     private Timer? _timer;
+    private readonly SubtitleCheckSchedule _schedule = new();
+    private static readonly TimeSpan CheckPeriod = TimeSpan.FromMinutes(15);
 
     public ActivityMonitor(
         ILibraryManager library,
@@ -87,8 +90,10 @@ public sealed class ActivityMonitor : IHostedService, IDisposable
         _providers.RefreshProgress += OnProgress;
         _providers.RefreshCompleted += OnCompleted;
         _subtitles.SubtitleDownloadFailure += OnFailure;
+        _library.ItemAdded += OnItemAdded;
         _library.ItemUpdated += OnItemUpdated;
-        _timer = new Timer(_ => CheckSubtitles(), null, TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(15));
+        _library.ItemRemoved += OnItemRemoved;
+        _timer = new Timer(_ => CheckSubtitles(), null, TimeSpan.FromMinutes(1), CheckPeriod);
         _itemTimer = new Timer(_ => CheckItemRefreshes(), null, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1));
         return Task.CompletedTask;
     }
@@ -99,7 +104,9 @@ public sealed class ActivityMonitor : IHostedService, IDisposable
         _providers.RefreshProgress -= OnProgress;
         _providers.RefreshCompleted -= OnCompleted;
         _subtitles.SubtitleDownloadFailure -= OnFailure;
+        _library.ItemAdded -= OnItemAdded;
         _library.ItemUpdated -= OnItemUpdated;
+        _library.ItemRemoved -= OnItemRemoved;
         _timer?.Change(Timeout.Infinite, Timeout.Infinite);
         _itemTimer?.Change(Timeout.Infinite, Timeout.Infinite);
         return Task.CompletedTask;
@@ -371,6 +378,8 @@ public sealed class ActivityMonitor : IHostedService, IDisposable
         {
             if (_checking)
             {
+                // Look again shortly, so that the change which asked for this is not left waiting.
+                _timer?.Change(SubtitleCheckSchedule.Settle, CheckPeriod);
                 return;
             }
 
@@ -379,7 +388,7 @@ public sealed class ActivityMonitor : IHostedService, IDisposable
 
         try
         {
-            var missing = new Dictionary<(Guid, string), MissingSubtitle>();
+            var searched = new List<(string Name, BaseItem Library, LibraryOptions Options)>();
             var settings = new Dictionary<string, string>();
             foreach (var (_, libraryName, library) in Libraries())
             {
@@ -396,15 +405,32 @@ public sealed class ActivityMonitor : IHostedService, IDisposable
                     string.Join(',', options.DisabledSubtitleFetchers),
                     options.SkipSubtitlesIfAudioTrackMatches,
                     options.SkipSubtitlesIfEmbeddedSubtitlesPresent);
+                searched.Add((libraryName, library, options));
+            }
 
-                foreach (var language in options.SubtitleDownloadLanguages)
+            bool settingsChanged;
+            lock (_lock)
+            {
+                settingsChanged = settings.Count != _settings.Count || settings.Except(_settings).Any();
+            }
+
+            if (!_schedule.Start(DateTime.UtcNow, settingsChanged))
+            {
+                return;
+            }
+
+            var missing = new Dictionary<(Guid, string), MissingSubtitle>();
+            foreach (var (libraryName, library, options) in searched)
+            {
+                foreach (var language in options.SubtitleDownloadLanguages!)
                 {
                     var query = new InternalItemsQuery
                     {
                         MediaTypes = new[] { MediaType.Video },
                         IsVirtualItem = false,
                         IncludeItemTypes = new[] { BaseItemKind.Episode, BaseItemKind.Movie },
-                        DtoOptions = new DtoOptions(true),
+                        // Only the names are read, so leave out images, user data and other extras.
+                        DtoOptions = new DtoOptions(false) { EnableImages = false, EnableUserData = false },
                         SourceTypes = new[] { SourceType.Library },
                         Parent = library,
                         Recursive = true,
@@ -456,6 +482,7 @@ public sealed class ActivityMonitor : IHostedService, IDisposable
         }
         catch (Exception ex)
         {
+            _schedule.Changed();
             _logger.LogWarning(ex, "Queue could not check for missing subtitles");
         }
         finally
@@ -467,18 +494,37 @@ public sealed class ActivityMonitor : IHostedService, IDisposable
         }
     }
 
+    private void OnItemAdded(object? sender, ItemChangeEventArgs e)
+    {
+        if (e.Item is Video)
+        {
+            _schedule.Changed();
+        }
+    }
+
+    // A removed folder may take videos with it, so any removal counts.
+    private void OnItemRemoved(object? sender, ItemChangeEventArgs e) => _schedule.Changed();
+
     private void OnItemUpdated(object? sender, ItemChangeEventArgs e)
     {
+        if (e.Item is not Video)
+        {
+            return;
+        }
+
         lock (_lock)
         {
             if (!_missingLanguages.Contains(e.Item.Id))
             {
+                _schedule.Changed();
                 return;
             }
         }
 
-        // Wait a little so that several changes lead to one check.
-        _timer?.Change(TimeSpan.FromSeconds(20), TimeSpan.FromMinutes(15));
+        if (_schedule.Hurry(DateTime.UtcNow) is { } wait)
+        {
+            _timer?.Change(wait, CheckPeriod);
+        }
     }
 
     private void OnFailure(object? sender, SubtitleDownloadFailureEventArgs e)

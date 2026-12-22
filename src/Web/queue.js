@@ -1,6 +1,9 @@
 export default function (view) {
     const find = (selector) => view.querySelector(selector);
-    let timer = null;
+    let timer = 0;
+    let shown = false;
+    let busy = false;
+    const painted = new Map();
 
     // Names come from your files, so they are only ever added as plain text.
     function add(parent, tag, text) {
@@ -10,7 +13,20 @@ export default function (view) {
         return element;
     }
 
+    // Rebuilding what has not changed costs work and loses text selections.
+    function changed(selector, content) {
+        const key = JSON.stringify(content);
+        if (painted.get(selector) === key) {
+            return false;
+        }
+        painted.set(selector, key);
+        return true;
+    }
+
     function list(selector, rows, empty) {
+        if (!changed(selector, rows)) {
+            return;
+        }
         const box = find(selector);
         box.textContent = '';
         if (!rows.length) {
@@ -37,24 +53,33 @@ export default function (view) {
     }
 
     function showScans(status) {
-        const box = find('.qScans');
-        box.textContent = '';
+        const lines = [];
         if (status.ScheduledScanRunning) {
-            add(box, 'p', 'The scheduled library scan is running. Follow it under Scheduled Tasks.');
+            lines.push({ tag: 'p', text: 'The scheduled library scan is running. Follow it under Scheduled Tasks.' });
         } else if (!status.Scans.length && !status.Refreshes.length) {
-            add(box, 'p', 'Nothing is being scanned or refreshed.');
-            return;
+            lines.push({ tag: 'p', text: 'Nothing is being scanned or refreshed.' });
         }
         status.Scans.forEach((scan) => {
             const folders = scan.FolderCount > 1 ? `, ${scan.FoldersDone} of ${scan.FolderCount} folders done` : '';
             const left = scan.SecondsLeft == null ? 'estimating time left' : `about ${duration(scan.SecondsLeft)} left`;
-            add(box, 'div', `${scan.Library}: ${Math.floor(scan.Percent)}%${folders} - ${duration(scan.ElapsedSeconds)} so far, ${left}`);
-            const bar = add(box, 'progress', '');
-            bar.max = 100;
-            bar.value = scan.Percent;
-            bar.style.width = '100%';
+            lines.push({ tag: 'div', text: `${scan.Library}: ${Math.floor(scan.Percent)}%${folders} - ${duration(scan.ElapsedSeconds)} so far, ${left}`, percent: scan.Percent });
         });
-        status.Refreshes.forEach((item) => add(box, 'div', `${item.Name}: refreshing - ${duration(item.ElapsedSeconds)} so far`));
+        status.Refreshes.forEach((item) => lines.push({ tag: 'div', text: `${item.Name}: refreshing - ${duration(item.ElapsedSeconds)} so far` }));
+
+        if (!changed('.qScans', lines)) {
+            return;
+        }
+        const box = find('.qScans');
+        box.textContent = '';
+        lines.forEach((line) => {
+            add(box, line.tag, line.text);
+            if (line.percent !== undefined) {
+                const bar = add(box, 'progress', '');
+                bar.max = 100;
+                bar.value = line.percent;
+                bar.style.width = '100%';
+            }
+        });
     }
 
     function refresh() {
@@ -73,21 +98,29 @@ export default function (view) {
         });
     }
 
+    // One request at a time, and none while the page or the browser tab is out of sight.
     function loop() {
+        clearTimeout(timer);
+        if (!shown || document.hidden || busy) {
+            return;
+        }
+        busy = true;
         refresh().finally(() => {
-            if (timer !== null) {
+            busy = false;
+            if (shown && !document.hidden) {
                 timer = setTimeout(loop, 3000);
             }
         });
     }
 
     view.addEventListener('viewshow', () => {
-        clearTimeout(timer);
-        timer = 0;
+        shown = true;
+        document.addEventListener('visibilitychange', loop);
         loop();
     });
     view.addEventListener('viewbeforehide', () => {
+        shown = false;
         clearTimeout(timer);
-        timer = null;
+        document.removeEventListener('visibilitychange', loop);
     });
 }

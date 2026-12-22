@@ -13,5 +13,6 @@
     <Compile Include="..\src\QueueEstimator.cs" />
     <Compile Include="..\src\FolderRefreshes.cs" />
     <Compile Include="..\src\ItemRefreshes.cs" />
+    <Compile Include="..\src\SubtitleCheckSchedule.cs" />
   </ItemGroup>
 </Project>

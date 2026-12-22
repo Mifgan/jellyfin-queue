@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.6
+- The developer shows as Mifgan.
+- Link to the source on GitHub, in the description and in this note: [github.com/Mifgan/jellyfin-queue](https://github.com/Mifgan/jellyfin-queue).
+
+## 0.5.5
+- Less load: the page stops asking for news while its tab is hidden, and only redraws what changed.
+- The search for missing subtitles reads less and runs only when videos or subtitle settings change, and otherwise once an hour.
+
 ## 0.5.4
 - Tooltips on every section.
 - A user's own view or playlist shows just the user's name in brackets.

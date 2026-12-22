@@ -98,4 +98,16 @@ Check(items.Check(_ => false, _ => null, start.AddSeconds(48)).Single() is { Sec
 Check(!items.Any, "a finished item is forgotten");
 items.Requested(film, marker, "Film", start);
 Check(items.Check(id => id == marker, _ => start.AddSeconds(3), start.AddSeconds(9)).Single() is { Seconds: 3 }, "a newer refresh time ends it sooner");
+var schedule = new SubtitleCheckSchedule();
+Check(schedule.Start(start, false), "the first look for missing subtitles always searches");
+Check(!schedule.Start(start.AddMinutes(15), false), "nothing changed, so no search");
+Check(schedule.Start(start.AddMinutes(30), true), "changed subtitle settings lead to a search");
+schedule.Changed();
+Check(schedule.Start(start.AddMinutes(45), false), "a changed video leads to a search at the next look");
+Check(!schedule.Start(start.AddMinutes(60), false), "one change leads to one search");
+Check(schedule.Start(start.AddMinutes(105), false), "an hour without changes still gets a safety search");
+Check(schedule.Hurry(start.AddMinutes(110)) == SubtitleCheckSchedule.Settle, "a listed video that changes is looked at shortly");
+Check(schedule.Hurry(start.AddMinutes(110).AddSeconds(15)) is null, "more updates do not push that look back");
+Check(schedule.Start(start.AddMinutes(110).AddSeconds(20), false), "the early look searches");
+Check(schedule.Hurry(start.AddMinutes(110).AddSeconds(30)) == TimeSpan.FromSeconds(110), "updates cannot cause searches closer than two minutes apart");
 return failures;

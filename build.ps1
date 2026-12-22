@@ -28,10 +28,10 @@ if ($LASTEXITCODE -ne 0) { throw 'Build or unit checks failed. Nothing was relea
 $meta = [ordered]@{
     guid = '6f0d0c52-3a8e-4a57-9d1b-7b2f4f7c1e90'
     name = 'Queue'
-    description = 'Shows what Jellyfin is working on that has no dashboard of its own: library scans and refreshes you start yourself, with time left, the refresh queue and subtitle downloads. Scheduled tasks are left out.'
+    description = 'Shows what Jellyfin is working on that has no dashboard of its own: library scans and refreshes you start yourself, with time left, the refresh queue and subtitle downloads. Scheduled tasks are left out. Source: https://github.com/Mifgan/jellyfin-queue'
     overview = 'Manual scans and refreshes, the refresh queue and subtitle downloads.'
     category = 'General'
-    owner = 'local'
+    owner = 'Mifgan'
     version = "$version.0"
     changelog = $notes
     targetAbi = $targetAbi
