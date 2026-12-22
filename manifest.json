@@ -2,18 +2,18 @@
     {
         "guid":  "6f0d0c52-3a8e-4a57-9d1b-7b2f4f7c1e90",
         "name":  "Queue",
-        "description":  "Shows library scans, waiting refreshes and subtitle work.",
-        "overview":  "Work in progress that has no dashboard of its own.",
+        "description":  "Shows what Jellyfin is working on that has no dashboard of its own: library scans and refreshes you start yourself, with time left, the refresh queue and subtitle downloads. Scheduled tasks are left out.",
+        "overview":  "Manual scans and refreshes, the refresh queue and subtitle downloads.",
         "owner":  "local",
         "category":  "General",
         "versions":  [
                          {
-                             "version":  "0.5.1.0",
-                             "changelog":  "Version 0.5.1",
+                             "version":  "0.5.4.0",
+                             "changelog":  "## 0.5.4\n- Tooltips on every section.\n- A user\u0027s own view or playlist shows just the user\u0027s name in brackets.\n- Fuller description, and this changelog on the plugin page.\n\n## 0.5.3\n- Page notes became tooltips.\n\n## 0.5.2\n- The queue shows whose view or playlist is waiting.\n\n## 0.5.1\n- Automatic updates from a plugin repository.\n\n## 0.5.0\n- Refreshes of single films, episodes and tracks are listed.\n\n## 0.4.1\n- A folder refreshed by itself, such as an album or season, is listed.\n\n## 0.4.0\n- Time so far and estimated time left for scans and the queue.\n\n## 0.3.0\n- Subtitle downloads you start yourself are listed.\n\n## 0.2.0\n- Videos that only lack a subtitle are no longer listed as queued.\n\n## 0.1.0\n- First version: manual library scans, the refresh queue and subtitle results.",
                              "targetAbi":  "12.3.0.0",
-                             "sourceUrl":  "https://raw.githubusercontent.com/Mifgan/jellyfin-queue/main/Jellyfin-Queue-v0.5.1.zip",
-                             "checksum":  "92fb271d53d00dd008e9a9ffb9191f69",
-                             "timestamp":  "2026-12-22T20:40:44Z"
+                             "sourceUrl":  "https://raw.githubusercontent.com/Mifgan/jellyfin-queue/main/Jellyfin-Queue-v0.5.4.zip",
+                             "checksum":  "0653fc3ee5b5675a075df55fbeb8a67d",
+                             "timestamp":  "2026-12-22T21:21:04Z"
                          }
                      ]
     }

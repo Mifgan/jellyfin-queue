@@ -5,7 +5,7 @@ A dashboard page for work that Jellyfin 12.3 does not show elsewhere. Scheduled 
 | Section | What it shows |
 |---|---|
 | Scanning now | Libraries you are scanning by hand, and single folders you refresh (such as one album or season), with progress, time so far and estimated time left. Single films, episodes and tracks you refresh, with time so far |
-| Waiting to refresh | Queued items, in no particular order. A queued video that lacks a subtitle is marked with the missing languages |
+| Waiting to refresh | Queued items, in no particular order. A user's own view or playlist shows the user's name. A queued video that lacks a subtitle is marked with the missing languages |
 | Subtitle results | Downloads you start yourself (under way, downloaded or failed), subtitles found for videos that had none, and failures Jellyfin reports |
 | Finished scans and refreshes | Scans and refreshes finished since Jellyfin started |
 
@@ -25,6 +25,8 @@ Needs Jellyfin 12.3 or newer. A later version may need a new build.
 ## Updates
 
 Jellyfin's **Update Plugins** task runs at startup and every 24 hours and downloads new versions by itself. A new version takes effect at the next restart. After an update, press **Ctrl+F5** on the Queue page.
+
+Changes per version are in [CHANGELOG.md](CHANGELOG.md).
 
 ## Limits
 

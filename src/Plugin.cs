@@ -22,7 +22,7 @@ public class Plugin : BasePlugin<PluginConfiguration>, IHasWebPages
 
     public override string Name => "Queue";
 
-    public override string Description => "Shows library scans, waiting refreshes and subtitle work.";
+    public override string Description => "Shows what Jellyfin is working on that has no dashboard of its own: library scans and refreshes you start yourself, with time left, the refresh queue and subtitle downloads. Scheduled tasks are left out.";
 
     public override Guid Id => Guid.Parse("6f0d0c52-3a8e-4a57-9d1b-7b2f4f7c1e90");
 

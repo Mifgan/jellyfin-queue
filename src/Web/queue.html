@@ -4,18 +4,17 @@
             <h2>Queue</h2>
             <p class="qError" style="display:none"></p>
 
-            <h3>Scanning now</h3>
+            <h3>Scanning now <span tabindex="0" title="Libraries and folders being scanned or refreshed because someone asked for it. The scheduled library scan is under Scheduled Tasks. Time left is a rough guess." aria-label="Libraries and folders being scanned or refreshed because someone asked for it. The scheduled library scan is under Scheduled Tasks. Time left is a rough guess.">&#9432;</span></h3>
             <div class="qScans"></div>
 
-            <h3 class="qQueueTitle">Waiting to refresh</h3>
-            <p>Jellyfin does not say which item is next.<span class="qEstimate"></span></p>
+            <h3><span class="qQueueTitle">Waiting to refresh</span> <span tabindex="0" title="What Jellyfin still has to refresh, in no particular order. Brackets show the library, or the user it belongs to. Missing subtitles means the video has none in that language yet." aria-label="What Jellyfin still has to refresh, in no particular order. Brackets show the library, or the user it belongs to. Missing subtitles means the video has none in that language yet.">&#9432;</span></h3>
+            <p class="qEstimate"></p>
             <div class="qQueue"></div>
 
-            <h3>Subtitle results</h3>
-            <p>Kept until Jellyfin restarts. Downloads you start yourself are listed. A failed automatic search or a used-up limit during automatic downloads is not.</p>
+            <h3>Subtitle results <span tabindex="0" title="Subtitle downloads you started, and subtitles found or failed. A failed automatic search or a used-up daily limit is not reported. Cleared when Jellyfin restarts." aria-label="Subtitle downloads you started, and subtitles found or failed. A failed automatic search or a used-up daily limit is not reported. Cleared when Jellyfin restarts.">&#9432;</span></h3>
             <div class="qEvents"></div>
 
-            <h3>Finished scans and refreshes</h3>
+            <h3>Finished scans and refreshes <span tabindex="0" title="What has finished, failed refreshes included, and how long it took. Cleared when Jellyfin restarts." aria-label="What has finished, failed refreshes included, and how long it took. Cleared when Jellyfin restarts.">&#9432;</span></h3>
             <div class="qFinished"></div>
         </div>
     </div>

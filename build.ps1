@@ -14,6 +14,10 @@ $addressFile = Join-Path $root 'feed-url.txt'
 if (-not $FeedBase -and (Test-Path $addressFile)) { $FeedBase = (Get-Content $addressFile -TotalCount 1).Trim() }
 if (-not $FeedDir) { $FeedDir = Join-Path $root 'feed' }
 
+# Every release needs its own note. The plugin page shows them all, newest first.
+$notes = ((Get-Content (Join-Path $root 'CHANGELOG.md') -Raw) -replace '^# Changelog\s*', '').Trim()
+if ($notes -notmatch "(?m)^## $([regex]::Escape($version))\s*$") { throw "CHANGELOG.md has no note for $version." }
+
 $stage = Join-Path $env:TEMP "jellyfin-queue-$version"
 if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
 New-Item -ItemType Directory -Force $stage | Out-Null
@@ -24,11 +28,12 @@ if ($LASTEXITCODE -ne 0) { throw 'Build or unit checks failed. Nothing was relea
 $meta = [ordered]@{
     guid = '6f0d0c52-3a8e-4a57-9d1b-7b2f4f7c1e90'
     name = 'Queue'
-    description = 'Shows library scans, waiting refreshes and subtitle work.'
-    overview = 'Work in progress that has no dashboard of its own.'
+    description = 'Shows what Jellyfin is working on that has no dashboard of its own: library scans and refreshes you start yourself, with time left, the refresh queue and subtitle downloads. Scheduled tasks are left out.'
+    overview = 'Manual scans and refreshes, the refresh queue and subtitle downloads.'
     category = 'General'
     owner = 'local'
     version = "$version.0"
+    changelog = $notes
     targetAbi = $targetAbi
     framework = 'net10.0'
     status = 'Active'
@@ -61,7 +66,7 @@ if ($FeedBase) {
         category = $meta.category
         versions = @([ordered]@{
                 version = $meta.version
-                changelog = "Version $version"
+                changelog = $notes
                 targetAbi = $targetAbi
                 sourceUrl = "$($FeedBase.TrimEnd('/'))/Jellyfin-Queue-v$version.zip"
                 checksum = (Get-FileHash $zip -Algorithm MD5).Hash.ToLowerInvariant()

@@ -62,8 +62,8 @@ export default function (view) {
             find('.qError').style.display = 'none';
             showScans(status);
             find('.qQueueTitle').textContent = `Waiting to refresh (${status.Queue.length})`;
-            find('.qEstimate').textContent = status.QueueSecondsLeft == null ? '' : ` About ${duration(status.QueueSecondsLeft)} left for the whole queue.`;
-            list('.qQueue', status.Queue.map((q) => `${q.Name} (${q.Library || q.Type})${q.MissingSubtitles.length ? ` - missing subtitles: ${q.MissingSubtitles.join(', ')}` : ''}`), 'Nothing is waiting.');
+            find('.qEstimate').textContent = status.QueueSecondsLeft == null ? '' : `About ${duration(status.QueueSecondsLeft)} left for the whole queue.`;
+            list('.qQueue', status.Queue.map((q) => `${q.Name} (${q.User || q.Library || q.Type})${q.MissingSubtitles.length ? ` - missing subtitles: ${q.MissingSubtitles.join(', ')}` : ''}`), 'Nothing is waiting.');
             list('.qEvents', status.SubtitleEvents.map((e) => `${time(e.At)}: ${e.Result} - ${e.Name}${e.Detail ? ` - ${e.Detail}` : ''}`), 'Nothing yet.');
             list('.qFinished', status.FinishedScans.map((s) => `${time(s.At)}: ${s.Library} - took ${duration(s.Seconds)}`), 'None since Jellyfin started.');
         }).catch(() => {

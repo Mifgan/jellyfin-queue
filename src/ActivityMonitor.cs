@@ -1,9 +1,11 @@
+using System.Globalization;
 using Jellyfin.Data.Enums;
 using MediaBrowser.Controller.Dto;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Entities.Audio;
 using MediaBrowser.Controller.Entities.TV;
 using MediaBrowser.Controller.Library;
+using MediaBrowser.Controller.Playlists;
 using MediaBrowser.Controller.Providers;
 using MediaBrowser.Controller.Subtitles;
 using MediaBrowser.Model.Entities;
@@ -14,7 +16,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Jellyfin.Plugin.Queue;
 
-public sealed record QueuedItem(string Name, string Type, string Library, IReadOnlyList<string> MissingSubtitles);
+public sealed record QueuedItem(string Name, string Type, string Library, IReadOnlyList<string> MissingSubtitles, string? User);
 
 public sealed record MissingSubtitle(Guid ItemId, string Name, string Library, string Language);
 
@@ -37,6 +39,7 @@ public sealed class ActivityMonitor : IHostedService, IDisposable
 {
     private readonly ILibraryManager _library;
     private readonly IFileSystem _files;
+    private readonly IUserManager _users;
     private readonly IProviderManager _providers;
     private readonly ISubtitleManager _subtitles;
     private readonly ITaskManager _tasks;
@@ -65,6 +68,7 @@ public sealed class ActivityMonitor : IHostedService, IDisposable
         ITaskManager tasks,
         IEnumerable<ISubtitleProvider> subtitleProviders,
         IFileSystem files,
+        IUserManager users,
         ILogger<ActivityMonitor> logger)
     {
         _library = library;
@@ -73,6 +77,7 @@ public sealed class ActivityMonitor : IHostedService, IDisposable
         _tasks = tasks;
         _subtitleProviders = subtitleProviders;
         _files = files;
+        _users = users;
         _logger = logger;
     }
 
@@ -322,7 +327,7 @@ public sealed class ActivityMonitor : IHostedService, IDisposable
             }
 
             var owner = item as CollectionFolder ?? _library.GetCollectionFolders(item).FirstOrDefault() as BaseItem;
-            current[id] = new QueuedItem(DisplayName(item), item.GetBaseItemKind().ToString(), owner?.Name ?? string.Empty, MissingFor(id));
+            current[id] = new QueuedItem(DisplayName(item), item.GetBaseItemKind().ToString(), owner?.Name ?? string.Empty, MissingFor(id), OwnerName(item));
         }
 
         lock (_lock)
@@ -339,6 +344,19 @@ public sealed class ActivityMonitor : IHostedService, IDisposable
         {
             return _missingLanguages[id].ToList();
         }
+    }
+
+    // Each user has their own views and playlists, which otherwise look alike in the list.
+    private string? OwnerName(BaseItem item)
+    {
+        var id = item switch
+        {
+            UserView view => view.UserId,
+            Playlist playlist => playlist.OwnerUserId,
+            _ => null
+        };
+        var name = id is { } owner && owner != Guid.Empty ? _users.GetUserById(owner)?.Username : null;
+        return string.IsNullOrEmpty(name) ? null : char.ToUpper(name[0], CultureInfo.CurrentCulture) + name[1..];
     }
 
     private static string DisplayName(BaseItem item)
