@@ -1,0 +1,34 @@
+# Creates a GitHub release, with the built zip attached, for every published version that has none yet.
+name: Release
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Release each published zip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Only the latest zip stays in the repository, so earlier ones come from its history.
+          git log --reverse --no-renames --diff-filter=A --name-only --format='@%H' -- 'Jellyfin-Queue-v*.zip' |
+          while read -r line; do
+            case "$line" in
+              @*) commit=${line#@}; continue ;;
+              '') continue ;;
+            esac
+            version=${line#Jellyfin-Queue-v}
+            version=${version%.zip}
+            if gh release view "v$version" >/dev/null 2>&1; then continue; fi
+            git show "$commit:$line" > "$RUNNER_TEMP/$line"
+            tr -d '\r' < CHANGELOG.md |
+              awk -v heading="## $version" '$0 == heading { found = 1; next } /^## / { found = 0 } found' > "$RUNNER_TEMP/notes.md"
+            gh release create "v$version" "$RUNNER_TEMP/$line" --title "Queue $version" --notes-file "$RUNNER_TEMP/notes.md" --target "$commit" </dev/null
+          done

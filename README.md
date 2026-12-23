@@ -22,6 +22,16 @@ Needs Jellyfin 12.3 or newer. Tested on 12.3 and 12.4; a later version may need 
 2. Install **Queue** from the catalogue.
 3. Restart Jellyfin. **Queue** appears in the dashboard menu, under **Plugins**, for administrators.
 
+You do not need to build anything: the repository address installs the ready-made plugin.
+
+### Manual install
+
+Only if you prefer not to add a repository. A manual install does not update itself.
+
+1. Download `Jellyfin-Queue-vX.Y.Z.zip` from the [latest release](https://github.com/Mifgan/jellyfin-queue/releases/latest).
+2. Unpack it into a new folder named `Queue_X.Y.Z.0` (matching the version) inside the `plugins` folder of Jellyfin's data folder.
+3. Restart Jellyfin.
+
 ## Updates
 
 Jellyfin's **Update Plugins** task runs at startup and every 24 hours and downloads new versions by itself. A new version takes effect at the next restart. After an update, press **Ctrl+F5** on the Queue page.
@@ -43,9 +53,9 @@ Changes per version are in [CHANGELOG.md](CHANGELOG.md).
 - Nothing is saved to disk, so results are cleared when Jellyfin restarts.
 - Built for Jellyfin 12.3 and tested on 12.3 and 12.4. A later Jellyfin version may need a new build.
 
-## Build it yourself
+## Building from source
 
-Needs Docker Desktop on Windows; no .NET SDK. Run `.\build.ps1`: it runs the unit checks, builds the plugin and writes the zip to `release/`. The source is in `src/`. The scripts in `tests/` expect a throwaway Jellyfin server in a container named `queue-test` on `127.0.0.1:8097`; never point them at a real server. To publish your own build, give it a new GUID in `src/Plugin.cs` and `build.ps1`.
+Only needed if you want to change the plugin; ready-made zips are on the [releases page](https://github.com/Mifgan/jellyfin-queue/releases). Needs Docker Desktop on Windows; no .NET SDK. Run `.\build.ps1`: it runs the unit checks, builds the plugin and writes the zip to `release/`. The source is in `src/`. The scripts in `tests/` expect a throwaway Jellyfin server in a container named `queue-test` on `127.0.0.1:8097`; never point them at a real server. To publish your own build, give it a new GUID in `src/Plugin.cs` and `build.ps1`.
 
 ## Privacy
 
