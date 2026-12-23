@@ -1,6 +1,6 @@
 # Queue, a Jellyfin plugin
 
-A dashboard page for work that Jellyfin 12.3 does not show elsewhere. Scheduled tasks are left out, as they already have their own page.
+A dashboard page for work that Jellyfin does not show elsewhere. Scheduled tasks are left out, as they already have their own page.
 
 | Section | What it shows |
 |---|---|
@@ -13,7 +13,7 @@ A dashboard page for work that Jellyfin 12.3 does not show elsewhere. Scheduled 
 
 ## Install
 
-Needs Jellyfin 12.3 or newer. A later version may need a new build.
+Needs Jellyfin 12.3 or newer. Tested on 12.3 and 12.4; a later version may need a new build.
 
 1. In Jellyfin's dashboard, under **Plugins**, add this repository address:
 
@@ -41,7 +41,7 @@ Changes per version are in [CHANGELOG.md](CHANGELOG.md).
 - Time left is a rough estimate from the pace over the last ten minutes. It disappears briefly when a scan moves to its next stage, and can change a lot, as some stages are much slower than others.
 - The refresh queue has one estimate for the whole queue. It appears once a few items have finished while the page is open. Queued items wait while a library scan runs.
 - Nothing is saved to disk, so results are cleared when Jellyfin restarts.
-- Built for Jellyfin 12.3. A later Jellyfin version may need a new build.
+- Built for Jellyfin 12.3 and tested on 12.3 and 12.4. A later Jellyfin version may need a new build.
 
 ## Build it yourself
 
