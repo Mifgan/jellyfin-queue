@@ -32,6 +32,27 @@ tracker.Clear(_ => false);
 tracker.Completed(two, a, start);
 Check(tracker.Active(start).Count == 0, "completion without a start is ignored");
 
+// Nothing asks for progress while the page is closed, so a new scan must not inherit an old clock.
+var days = start.AddDays(3);
+var part = new ScanTracker();
+part.Started(two, a, start);
+part.Completed(two, a, start.AddSeconds(40));
+part.Started(two, a, days);
+Check(part.Active(days).Single().ElapsedSeconds == 0, "a scan after an unwatched part scan starts at zero");
+Check(part.Finished().Single().Seconds == 40, "the part scan is still listed as finished");
+var lost = new ScanTracker();
+lost.Started(two, a, start);
+lost.Started(two, b, days);
+Check(lost.Active(days).Single() is { ElapsedSeconds: 0, Percent: 0 }, "a folder that never finished is forgotten by the next scan");
+Check(lost.Finished().Count == 0, "and is not listed as finished");
+lost.Started(two, b, days.AddSeconds(30));
+Check(lost.Active(days.AddSeconds(30)).Single().ElapsedSeconds == 0, "scanning the same folder again starts at zero");
+var pair = new ScanTracker();
+pair.Started(two, a, start);
+pair.Completed(two, a, start.AddSeconds(60));
+pair.Started(two, b, start.AddSeconds(61));
+Check(pair.Active(start.AddSeconds(61)).Single() is { ElapsedSeconds: 61, Percent: 50 }, "the next folder of one scan keeps the clock");
+
 var folder = Directory.CreateTempSubdirectory().FullName;
 foreach (var file in new[] { "Film.mkv", "Film.eng.srt", "Film.dut.forced.0.ass", "Film 2.eng.srt", "Film.nfo" })
 {

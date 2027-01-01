@@ -4,8 +4,8 @@
 param([string]$FeedBase, [string]$FeedDir)
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
-# The shared Releases folder next to the project, or release/ in a plain clone.
-$releases = Join-Path (Split-Path $root) 'Releases'
+# The shared Releases folder of the workspace, which holds this project in a group folder, or release/ in a plain clone.
+$releases = Join-Path (Split-Path (Split-Path $root)) 'Releases'
 if (-not (Test-Path $releases)) { $releases = Join-Path $root 'release'; New-Item -ItemType Directory -Force $releases | Out-Null }
 [xml]$project = Get-Content (Join-Path $root 'src\Jellyfin.Plugin.Queue.csproj')
 $version = $project.Project.PropertyGroup.Version

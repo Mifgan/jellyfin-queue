@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.5.7
+- A new scan no longer counts its time from an older scan that was never closed.
+
 ## 0.5.6
 - The developer shows as Mifgan.
 - Link to the source on GitHub, in the description and in this note: [github.com/Mifgan/jellyfin-queue](https://github.com/Mifgan/jellyfin-queue).

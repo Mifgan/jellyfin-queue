@@ -19,7 +19,27 @@ public sealed class ScanTracker
     private readonly Dictionary<Guid, Scan> _scans = new();
     private readonly List<FinishedScan> _finished = new();
 
-    public void Started(LibraryFolders library, Guid folder, DateTime now) => Set(library, folder, 0, now);
+    public void Started(LibraryFolders library, Guid folder, DateTime now)
+    {
+        lock (_lock)
+        {
+            // A folder starting again, or a start after a long silence, is a new scan. Whatever is
+            // left of the earlier one never finished, or nobody looked, so its clock is not reused.
+            if (_scans.TryGetValue(library.Id, out var old) && (old.Folders.ContainsKey(folder) || now - old.Last > Idle))
+            {
+                if (old.Running.Count == 0)
+                {
+                    Finish(library.Id, old, old.Last);
+                }
+                else
+                {
+                    _scans.Remove(library.Id);
+                }
+            }
+
+            Set(library, folder, 0, now);
+        }
+    }
 
     public void Progressed(LibraryFolders library, Guid folder, double percent, DateTime now) => Set(library, folder, percent, now);
 
